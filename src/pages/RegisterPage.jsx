@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { getDefaultRouteForRole } from '../config/roleAccess';
 import { useAuth } from '../context/AuthContext';
-
-const ROLE_OPTIONS = ['ADMIN', 'DOCTOR', 'RECEPTIONIST', 'PHARMACIST', 'PATIENT'];
 
 export default function RegisterPage() {
   const { register } = useAuth();
@@ -13,8 +12,8 @@ export default function RegisterPage() {
     email: '',
     password: '',
     phone: '',
-    role: 'ADMIN',
   });
+  const [consentAccepted, setConsentAccepted] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -26,15 +25,25 @@ export default function RegisterPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    if (form.password.length < 8) {
+      setError('Password must be at least 8 characters.');
+      return;
+    }
+    if (!consentAccepted) {
+      setError('You must accept the clinical data storage and privacy consent to register.');
+      return;
+    }
+
     setSubmitting(true);
     try {
-      await register({
-        ...form,
+      const session = await register({
         name: form.name.trim(),
         email: form.email.trim(),
+        password: form.password,
         phone: form.phone.trim(),
+        consentAccepted,
       });
-      navigate('/patients', { replace: true });
+      navigate(getDefaultRouteForRole(session?.role), { replace: true });
     } catch (err) {
       setError(err.message || 'Registration failed');
     } finally {
@@ -45,8 +54,11 @@ export default function RegisterPage() {
   return (
     <div className="auth-wrapper">
       <div className="card auth-card">
-        <h1>Create MediFlow Account</h1>
-        <p className="muted">Registers via POST /api/auth/register and starts your session.</p>
+        <h1>Create Patient Account</h1>
+        <p className="muted">
+          Register for MediFlow to book appointments, track your queue token, and manage medical
+          records.
+        </p>
 
         {error && <div className="alert alert-error">{error}</div>}
 
@@ -60,7 +72,7 @@ export default function RegisterPage() {
               required
               value={form.name}
               onChange={handleChange}
-              placeholder="Dr. Meera Krishnan"
+              placeholder="Aarav Nair"
             />
           </div>
 
@@ -70,23 +82,26 @@ export default function RegisterPage() {
               id="reg-email"
               name="email"
               type="email"
+              inputMode="email"
+              autoComplete="email"
               required
               value={form.email}
               onChange={handleChange}
-              placeholder="meera@mediflow.local"
+              placeholder="aarav@example.com"
             />
           </div>
 
           <div className="field">
-            <label htmlFor="reg-password">Password</label>
+            <label htmlFor="reg-password">Password (minimum 8 characters)</label>
             <input
               id="reg-password"
               name="password"
               type="password"
               required
+              minLength={8}
               value={form.password}
               onChange={handleChange}
-              placeholder="Create password"
+              placeholder="At least 8 characters"
             />
           </div>
 
@@ -96,6 +111,8 @@ export default function RegisterPage() {
               id="reg-phone"
               name="phone"
               type="tel"
+              inputMode="tel"
+              autoComplete="tel"
               required
               value={form.phone}
               onChange={handleChange}
@@ -103,16 +120,28 @@ export default function RegisterPage() {
             />
           </div>
 
-          <div className="field">
-            <label htmlFor="reg-role">Role</label>
-            <select id="reg-role" name="role" value={form.role} onChange={handleChange}>
-              {ROLE_OPTIONS.map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </select>
-          </div>
+          <label
+            style={{
+              display: 'flex',
+              alignItems: 'flex-start',
+              gap: '0.6rem',
+              fontSize: '0.88rem',
+              fontWeight: 500,
+              cursor: 'pointer',
+            }}
+          >
+            <input
+              type="checkbox"
+              required
+              checked={consentAccepted}
+              onChange={(e) => setConsentAccepted(e.target.checked)}
+              style={{ width: 'auto', marginTop: '0.2rem' }}
+            />
+            <span>
+              I consent to MediFlow securely storing and processing my outpatient clinical records
+              and appointment history.
+            </span>
+          </label>
 
           <button type="submit" className="btn btn-primary" disabled={submitting}>
             {submitting ? 'Creating account...' : 'Register'}
