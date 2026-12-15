@@ -1,9 +1,9 @@
 export function normalizeApiBaseUrl(rawValue) {
-  const rawApiBase = String(rawValue || 'http://localhost:8080')
+  const rawApiBase = String(rawValue || '')
     .trim()
     .replace(/\/+$/, '');
   if (!rawApiBase) {
-    return 'http://localhost:8080';
+    return '';
   }
   return rawApiBase.endsWith('/api')
     ? rawApiBase.slice(0, -4)
