@@ -80,6 +80,7 @@ export default function LoginPage() {
   useEffect(() => {
     if (
       typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
     ) {
       return undefined;
@@ -100,10 +101,15 @@ export default function LoginPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !password) {
+      setError("Please enter both email and password.");
+      return;
+    }
     setError("");
     setSubmitting(true);
     try {
-      const session = await login({ email: email.trim(), password });
+      const session = await login({ email: trimmedEmail, password });
       let needsProfileCompletion = false;
       if (String(session?.role || "").toUpperCase() === "PATIENT") {
         try {
@@ -213,9 +219,14 @@ export default function LoginPage() {
               Sign in to access your clinic workspace and patient portal.
             </p>
 
-            {error && <div className="alert alert-error">{error}</div>}
+            {error && (
+              <div className="alert alert-error" role="alert">
+                {error}
+              </div>
+            )}
 
             <form
+              noValidate
               onSubmit={handleSubmit}
               className="form-grid"
               style={{ marginTop: error ? "14px" : 0 }}

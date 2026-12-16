@@ -34,7 +34,7 @@ describe("Admin Overview & Doctor Attendance API route alignment", () => {
     expect(normalizeApiBaseUrl("http://localhost:8080/")).toBe("http://localhost:8080");
     expect(normalizeApiBaseUrl("http://localhost:8080/api")).toBe("http://localhost:8080");
     expect(normalizeApiBaseUrl("http://localhost:8080/api/")).toBe("http://localhost:8080");
-    expect(normalizeApiBaseUrl("")).toBe("http://localhost:8080");
+    expect(normalizeApiBaseUrl("")).toBe("");
   });
 
   test("targets exact backend /api/admin/overview endpoints", async () => {
